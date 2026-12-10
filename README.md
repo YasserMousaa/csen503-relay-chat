@@ -43,7 +43,7 @@ You need **Python 3.10 or newer**.
 3. The window prints an address such as `http://192.168.1.9:8080` and a QR code. On each phone, scan the QR code or type the address into the browser.
 4. If Windows asks whether Python may use the network, tick **Private networks** and press **Allow**.
 5. Open `http://<address>/dashboard` on the laptop to see live statistics.
-6. In the chat, use Enter for a new line and the Send button to submit. Rehearse with `docs/DEMO_CHECKLIST.md`.
+6. In the chat, use Enter for a new line and the Send button to submit.
 
 Options: `--port 9000` to change the port, `--db data/other.db` to use another database file.
 
@@ -74,7 +74,7 @@ client/                     Mobile web app (plain HTML/CSS/JavaScript, no framew
   dashboard.html, js/dashboard.js, css/dashboard.css   live server statistics
 tests/                      automatic tests (python -m unittest -v)
 bench/benchmark.py          performance measurements for the report
-docs/                       design document, results, study guide, demo checklist
+docs/                       design document and benchmark results
 ```
 
 ---
