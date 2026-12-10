@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fafaf9">
+  <title>Relay</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script type="module" src="/static/js/app.js"></script>
+</head>
+<body>
+
+  <!-- ============ Login / register ============ -->
+  <section id="auth-screen" class="screen auth hidden">
+    <form id="auth-form" class="auth-card" novalidate>
+      <h1 class="brand">Relay</h1>
+      <p class="muted">Real-time chat over your local network</p>
+
+      <label class="field">
+        <span>Username</span>
+        <input id="username" name="username" autocomplete="username" autocapitalize="none"
+               autocorrect="off" spellcheck="false" maxlength="20" required>
+      </label>
+      <label class="field">
+        <span>Password</span>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+      </label>
+
+      <div class="field">
+        <span>Protocol</span>
+        <div class="segmented" data-protocol-picker>
+          <button type="button" data-protocol="json">JSON</button>
+          <button type="button" data-protocol="binary">Binary</button>
+        </div>
+      </div>
+
+      <p id="auth-error" class="error" role="alert"></p>
+      <button id="login-btn" type="submit" class="primary wide">Log in</button>
+      <button id="register-btn" type="button" class="ghost wide">Create account</button>
+    </form>
+  </section>
+
+  <!-- ============ Chat app ============ -->
+  <section id="app-screen" class="screen app hidden">
+
+    <aside class="sidebar">
+      <header class="bar">
+        <div class="who">
+          <strong id="me-name"></strong>
+          <span id="status" class="status"><i class="dot"></i><span id="status-text">Connecting…</span></span>
+        </div>
+        <button id="menu-btn" class="icon" aria-label="Menu" aria-expanded="false">⋯</button>
+      </header>
+
+      <div id="menu" class="menu hidden">
+        <div class="menu-row">
+          <span>Protocol</span>
+          <div class="segmented small" data-protocol-picker>
+            <button type="button" data-protocol="json">JSON</button>
+            <button type="button" data-protocol="binary">Binary</button>
+          </div>
+        </div>
+        <a class="menu-row link" href="/dashboard" target="_blank">Server statistics</a>
+        <button id="logout-btn" class="menu-row link danger" type="button">Log out</button>
+      </div>
+
+      <div class="lists">
+        <div class="section-title">
+          <span>Groups</span>
+          <button id="new-group-btn" class="text-btn" type="button">+ New group</button>
+        </div>
+        <ul id="group-list" class="conv-list"></ul>
+        <p id="no-groups" class="list-empty">No groups yet.</p>
+
+        <div class="section-title"><span>People</span></div>
+        <ul id="people-list" class="conv-list"></ul>
+        <p id="no-people" class="list-empty">Nobody else has an account yet.</p>
+      </div>
+    </aside>
+
+    <main class="chat">
+      <div id="chat-empty" class="chat-empty">
+        <p>Pick a person or group to start chatting.</p>
+      </div>
+
+      <header id="chat-header" class="bar hidden">
+        <button id="back-btn" class="icon back" aria-label="Back">‹</button>
+        <div class="who">
+          <strong id="chat-title"></strong>
+          <span id="chat-sub" class="muted small"></span>
+        </div>
+      </header>
+
+      <div id="messages" class="messages hidden" aria-live="polite"></div>
+
+      <form id="composer" class="composer hidden" autocomplete="off">
+        <textarea id="message-input" aria-label="Message" placeholder="Message" rows="2" maxlength="2000" enterkeyhint="enter"></textarea>
+        <button class="primary" type="submit">Send</button>
+      </form>
+    </main>
+  </section>
+
+  <!-- ============ New group ============ -->
+  <dialog id="group-dialog">
+    <form id="group-form" method="dialog">
+      <h2>New group</h2>
+      <label class="field">
+        <span>Group name</span>
+        <input id="group-name" maxlength="40" required>
+      </label>
+      <div class="field">
+        <span>Members</span>
+        <div id="group-members" class="checklist"></div>
+      </div>
+      <p id="group-error" class="error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" id="group-cancel" class="ghost">Cancel</button>
+        <button type="submit" class="primary">Create</button>
+      </div>
+    </form>
+  </dialog>
+
+</body>
+</html>
