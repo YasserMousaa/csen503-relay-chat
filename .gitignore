@@ -1,0 +1,15 @@
+# Chat database (created when the server runs; contains accounts and messages)
+data/
+
+# Python
+__pycache__/
+*.pyc
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local tool settings
+.claude/
