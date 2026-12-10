@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Relay — Design Document</title>
+<style>
+  @page { size: A4; margin: 14mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font: 11pt/1 "Segoe UI", Arial, sans-serif; color: #111; margin: 0; }
+  h1, h2, h3 { margin: 0 0 2mm; font-size: 12pt; }
+  h2 { border-bottom: 0.5pt solid #888; padding-bottom: 1mm; margin-top: 4mm; }
+  h3 { font-size: 11pt; margin-top: 3mm; }
+  .page { break-after: page; }
+  .page:last-child { break-after: auto; }
+  .page > h2:first-child { margin-top: 0; }
+  p, ul { margin: 0 0 2mm; }
+  ul { padding-left: 5mm; }
+  li + li { margin-top: 1.3mm; }
+  code { font-family: Consolas, monospace; font-size: inherit; overflow-wrap: anywhere; }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 2mm; break-inside: avoid; }
+  th, td { border: 0.5pt solid #aaa; padding: 0.8mm 1.3mm; vertical-align: top; text-align: left; }
+  th { background: #eee; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
+</style>
+</head>
+<body>
+<section class="page">
+<h1>Relay — Real-Time Client–Server Messaging System</h1>
+<p>CSEN 503 Computer Networks · Winter 2026 · TA: Hana Aly</p>
+<p>Yasser Moussa (64-9353), Omar Ibrahim (64-13112), Ahmed Atef (64-5728), Omar Kamal (64-21142)</p>
+<p>github.com/YasserMousaa/csen503-relay-chat</p>
+
+<h2>1. Architecture, network and link layers</h2>
+<ul>
+  <li>One laptop runs Python with aiohttp and SQLite. Four phones use a mobile web client. The laptop serves the UI and REST API over HTTP and upgrades one connection per phone to a WebSocket for live chat.</li>
+  <li>The laptop and phones join the same Wi-Fi network or hotspot. DHCP assigns addresses, ARP resolves local IPv4 addresses to MAC addresses, and 802.11 carries frames through the access point.</li>
+  <li>The server listens on <code>0.0.0.0:8080</code>. The terminal and dashboard show a QR code for its selected address. If a VPN or another adapter is selected, use the reachable hotspot address. Allow Python through the laptop firewall for the demo network.</li>
+</ul>
+
+<h2>2. Transport and reliability</h2>
+<ul>
+  <li>WebSocket over TCP gives browsers full-duplex transport and ordered bytes within a connection. Asyncio runs a coroutine per socket, so the server can keep exchanging messages while clients join or disconnect.</li>
+  <li>The sender puts each message and its random 128-bit <code>cid</code> into a local outbox. The server commits to SQLite before acknowledging. An unacknowledged message is resent on reconnect. A unique <code>cid</code> prevents duplicate inserts, and a repeat receives the original acknowledgment.</li>
+  <li>Every stored message has an increasing <code>seq</code>. A reconnecting client requests <code>sync</code> after its last safe sequence. The server replays only visible conversations. The client advances the replay cursor on <code>sync_done</code> and ignores sequences already displayed. One server lock orders replay with live delivery.</li>
+  <li>The server heartbeat interval is 5 s, with about 2.5 s allowed for a pong. The socket handler unregisters closed sockets. The browser probes round-trip time, retries with backoff, and reconnects on the network-online event.</li>
+  <li>The dashboard polls once per second. It shows active sockets, messages and bytes per second, RTT estimates, and per-protocol frame statistics.</li>
+</ul>
+
+<h2>3. Additional functionality</h2>
+<h3>Accounts and persistent history</h3>
+<ul>
+  <li>Registration saves a salted PBKDF2-SHA256 password hash (120,000 iterations). Valid login returns a random session token. A new device starts syncing at zero, and committed history survives a restart on the same SQLite database.</li>
+  <li>Limits: accounts and messages live on one laptop with no replication. The classroom deployment uses local HTTP and WebSocket without TLS.</li>
+</ul>
+<h3>Group chat</h3>
+<ul>
+  <li>The creator picks registered users through the REST API. The server stores the membership in SQLite, pushes a group notification to online members, checks membership before send or replay, and sends the same stored message to each member’s devices.</li>
+  <li>Limits: membership is fixed after creation. Larger groups require more WebSocket deliveries per message. Group conversations use distinct IDs, and offline members recover missed messages on reconnect.</li>
+</ul>
+</section>
+
+<section class="page">
+<h2>4. Application-layer protocol formats and rules</h2>
+<ul>
+  <li>Both protocols carry the vocabulary below. The client offers <code>chat.json.v1</code> or <code>chat.bin.v1</code> in <code>Sec-WebSocket-Protocol</code>. The server decodes each frame to common fields and re-encodes for each receiver’s negotiated protocol.</li>
+  <li><b>JSON:</b> one text frame holds one UTF-8 JSON object. The <code>type</code> string names the message. Fields use JSON strings, numbers, and arrays. JSON is readable in developer tools.</li>
+  <li><b>Binary TLV:</b> one binary frame begins with version (1 byte, value 1), type code (1 byte), and payload length (4 bytes). Each field is its ID (1 byte), byte length (2 bytes), then value. Integers and floats are big-endian. Lists are a uint16 count followed by a uint16 byte length and UTF-8 bytes per item. Unknown field IDs are skipped.</li>
+  <li><b>Matched example:</b> JSON <code>{"type":"sync","last_seq":5}</code> becomes binary <code>01 06 00 00 00 07 0a 00 04 00 00 00 05</code>. Binary avoids repeating field names.</li>
+  <li>Authenticate before send, sync, or ping. A message must have nonblank text and at most 2,000 characters. The server preserves accepted text and checks conversation membership. Malformed frames receive an error where possible.</li>
+</ul>
+<h3>Message codes and fields</h3>
+<table>
+<tr><th>Code / JSON type</th><th>Fields</th><th>Code / JSON type</th><th>Fields</th></tr>
+<tr><td>1 auth ↑</td><td>token</td><td>7 sync_done ↓</td><td>last_seq, count</td></tr>
+<tr><td>2 auth_ok ↓</td><td>username, protocol</td><td>8 ping ↑</td><td>t, rtt*</td></tr>
+<tr><td>3 send ↑</td><td>cid, conv, text, sent_at*</td><td>9 pong ↓</td><td>t</td></tr>
+<tr><td>4 ack ↓</td><td>cid, seq, ts</td><td>10 presence ↓</td><td>online</td></tr>
+<tr><td>5 msg ↓</td><td>seq, cid, conv, sender, text, ts, sent_at*</td><td>11 group_added ↓</td><td>conv, name, members</td></tr>
+<tr><td>6 sync ↑</td><td>last_seq</td><td>12 error ↓</td><td>code, text</td></tr>
+</table>
+<p>↑ client → server · ↓ server → client · * optional. Other fields shown are expected.</p>
+<h3>Binary field IDs, types and meanings</h3>
+<table>
+<tr><th>ID / name / type</th><th>Meaning</th><th>ID / name / type</th><th>Meaning</th></tr>
+<tr><td>1 token · text</td><td>Login session token</td><td>10 last_seq · uint32</td><td>Replay cursor</td></tr>
+<tr><td>2 username · text</td><td>Authenticated username</td><td>11 t · float64</td><td>Client timer echoed by pong</td></tr>
+<tr><td>3 cid · 16 bytes</td><td>Client ID for one message (32 hex digits in JSON)</td><td>12 rtt · float64</td><td>Last round-trip time in ms</td></tr>
+<tr><td>4 conv · text</td><td>Conversation ID (sorted DM names or group ID)</td><td>13 online · list</td><td>Online usernames</td></tr>
+<tr><td>5 text · text</td><td>Message body or error text</td><td>14 name · text</td><td>Group display name</td></tr>
+<tr><td>6 sent_at · float64</td><td>Client Unix time in ms</td><td>15 members · list</td><td>Group usernames</td></tr>
+<tr><td>7 seq · uint32</td><td>Server sequence number</td><td>16 code · text</td><td>Error identifier</td></tr>
+<tr><td>8 ts · float64</td><td>Server Unix time in ms</td><td>17 count · uint32</td><td>Messages replayed</td></tr>
+<tr><td>9 sender · text</td><td>Sender username</td><td>18 protocol · text</td><td>Selected codec name</td></tr>
+</table>
+<p>Text values are UTF-8. List values contain UTF-8 strings. JSON uses numbers for uint32 and float64 fields, and arrays of strings for lists.</p>
+</section>
+
+<section class="page">
+<h2>5. Performance evaluation</h2>
+<ul>
+  <li>Run <code>python -m bench.benchmark</code>. One Windows machine hosted separate server and client processes on loopback, so there was no Wi-Fi distance. Clients use one monotonic clock to compare send and receipt times.</li>
+</ul>
+<h3>Metric 1 — One-way direct-message latency</h3>
+<ul><li>Two clients use the same codec for each run. Each sends the same 30-byte ASCII payload. The first 10 of 300 sends are warm-ups. Mean and 95th percentile summarize the 290 measured sends. Binary was faster in this run. Timing includes codec work, SQLite and scheduling, so the ranking can change across runs.</li></ul>
+<table><tr><th>Codec</th><th>Mean</th><th>Median</th><th>95th percentile</th></tr><tr><td>JSON</td><td>9.38 ms</td><td>7.26 ms</td><td>16.39 ms</td></tr><tr><td>Binary</td><td>5.31 ms</td><td>4.88 ms</td><td>8.28 ms</td></tr></table>
+
+<h3>Metric 2 — Encoded frame size</h3>
+<ul><li>The same example messages are encoded with both codecs. Byte counts cover application payloads before WebSocket framing. Binary saves space through numeric field IDs and compact value encodings. The supplementary benchmark also times 20,000 codec operations.</li></ul>
+<table><tr><th>Frame</th><th>JSON</th><th>Binary</th><th>Reduction</th></tr><tr><td>send (30-char text)</td><td>142 B</td><td>84 B</td><td>41%</td></tr><tr><td>msg (30-char text)</td><td>190 B</td><td>110 B</td><td>42%</td></tr><tr><td>ack</td><td>87 B</td><td>43 B</td><td>51%</td></tr><tr><td>ping</td><td>40 B</td><td>28 B</td><td>30%</td></tr><tr><td>presence (4 users)</td><td>59 B</td><td>36 B</td><td>39%</td></tr></table>
+
+<h3>Metric 3 — Group fan-out as connections increase</h3>
+<ul><li>Use the same 30-byte payload with a mix of JSON and binary clients. For each size, record time until the last recipient receives the message. Discard the first 3 of 30 sends. The 64-member group had the highest 95th percentile. Larger groups add deliveries even though each message is stored once.</li></ul>
+<table><tr><th>Members</th><th>Mean</th><th>95th percentile</th></tr><tr><td>2</td><td>11.56 ms</td><td>13.87 ms</td></tr><tr><td>4</td><td>15.74 ms</td><td>18.99 ms</td></tr><tr><td>8</td><td>9.93 ms</td><td>13.99 ms</td></tr><tr><td>16</td><td>9.00 ms</td><td>11.29 ms</td></tr><tr><td>32</td><td>14.49 ms</td><td>17.60 ms</td></tr><tr><td>64</td><td>23.49 ms</td><td>27.77 ms</td></tr></table>
+
+<h3>Additional-feature comparisons</h3>
+<ul>
+  <li>Compare a two-member group against a DM using the same two-client workload and payload per codec, with 290 measured sends in each run. Compare full history on a new device and catch-up after missing 100 messages by codec. History timing includes opening and authenticating the socket and finishing sync.</li>
+</ul>
+<table><tr><th>Measurement</th><th>JSON</th><th>Binary</th></tr>
+<tr><td>DM mean / two-member group mean</td><td>9.38 ms / 7.49 ms</td><td>5.31 ms / 8.36 ms</td></tr>
+<tr><td>New device, 1,000 stored messages</td><td>171.80 ms</td><td>191.30 ms</td></tr>
+<tr><td>Reconnect, 100 missed messages</td><td>22.50 ms</td><td>21.70 ms</td></tr>
+<tr><td>1,000 burst sends + 50 retries, lost / duplicates</td><td>0 / 0</td><td>0 / 0</td></tr>
+</table>
+<p>Full results and setup details are in <code>docs/benchmark_results.md</code>. Run the 22 supplied tests with <code>python -m unittest -v</code>.</p>
+</section>
+</body>
+</html>
+
