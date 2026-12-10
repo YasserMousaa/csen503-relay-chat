@@ -1,0 +1,26 @@
+/* Server statistics page (extends style.css). */
+body.dash { padding: 24px 16px 48px; max-width: 1100px; margin: 0 auto; height: auto; }
+.dash h1 { font-size: 24px; margin: 0 0 4px; letter-spacing: -0.01em; }
+.dash h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+
+.dash-head { display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; margin-bottom: 20px; }
+.join { display: flex; align-items: center; gap: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 16px 10px 10px; }
+.join p { margin: 0 0 2px; }
+.qr { width: 104px; height: 104px; }
+.qr svg { width: 100%; height: 100%; display: block; border-radius: 8px; }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+.tile span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.tile strong { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
+.chart { width: 100%; height: 120px; display: block; }
+.chart .area { fill: var(--theirs); }
+.chart .line { fill: none; stroke: var(--text); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 6px 10px 8px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }

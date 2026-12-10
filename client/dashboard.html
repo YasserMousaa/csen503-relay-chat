@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Relay · Server statistics</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/dashboard.css">
+  <script type="module" src="/static/js/dashboard.js"></script>
+</head>
+<body class="dash">
+  <header class="dash-head">
+    <div>
+      <h1>Server statistics</h1>
+      <p class="muted small">Live, updated every second · <span id="updated">connecting…</span></p>
+    </div>
+    <div class="join">
+      <div id="qr" class="qr" aria-label="QR code with the chat address"></div>
+      <div>
+        <p class="muted small">Phones: scan or open</p>
+        <strong id="join-url">…</strong>
+      </div>
+    </div>
+  </header>
+
+  <section class="tiles">
+    <div class="tile"><span>Active connections</span><strong id="t-connections">–</strong></div>
+    <div class="tile"><span>Users online</span><strong id="t-online">–</strong></div>
+    <div class="tile"><span>Messages / s</span><strong id="t-rate">–</strong></div>
+    <div class="tile"><span>Incoming</span><strong id="t-in">–</strong></div>
+    <div class="tile"><span>Outgoing</span><strong id="t-out">–</strong></div>
+    <div class="tile"><span>Messages stored</span><strong id="t-stored">–</strong></div>
+    <div class="tile"><span>Server time per message</span><strong id="t-proc">–</strong></div>
+    <div class="tile"><span>Duplicates dropped</span><strong id="t-dupes">–</strong></div>
+    <div class="tile"><span>Bad frames</span><strong id="t-errors">–</strong></div>
+    <div class="tile"><span>Uptime</span><strong id="t-uptime">–</strong></div>
+  </section>
+
+  <section class="panel">
+    <h2>Messages per second · last 60 s</h2>
+    <svg id="chart" class="chart" viewBox="0 0 600 120" preserveAspectRatio="none" role="img"
+         aria-label="Messages per second over the last minute"></svg>
+  </section>
+
+  <section class="panel">
+    <h2>Protocol comparison (since start)</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Protocol</th><th>Connections</th><th>Chat messages</th><th>Frames in / out</th><th>Bytes in / out</th><th>Avg bytes per frame</th></tr></thead>
+        <tbody id="protocol-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Connected clients</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>User</th><th>Protocol</th><th>IP address</th><th>Round-trip time</th><th>Connected for</th><th>Messages sent</th></tr></thead>
+        <tbody id="client-rows"></tbody>
+      </table>
+    </div>
+    <p id="no-clients" class="muted small">No phones connected yet.</p>
+  </section>
+</body>
+</html>
