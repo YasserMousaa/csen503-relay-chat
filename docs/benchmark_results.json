@@ -1,0 +1,177 @@
+{
+  "when": "2026-12-07 22:25",
+  "target": "server on the same laptop (separate process, loopback network)",
+  "machine": "Windows 10, AMD64 Family 21 Model 96 Stepping 1, AuthenticAMD, Python 3.14.6",
+  "frame_sizes": [
+    {
+      "message": "send (30-char text)",
+      "json_bytes": 142,
+      "binary_bytes": 84,
+      "saving_percent": 41
+    },
+    {
+      "message": "msg (30-char text)",
+      "json_bytes": 190,
+      "binary_bytes": 110,
+      "saving_percent": 42
+    },
+    {
+      "message": "ack",
+      "json_bytes": 87,
+      "binary_bytes": 43,
+      "saving_percent": 51
+    },
+    {
+      "message": "ping",
+      "json_bytes": 40,
+      "binary_bytes": 28,
+      "saving_percent": 30
+    },
+    {
+      "message": "presence (4 users)",
+      "json_bytes": 59,
+      "binary_bytes": 36,
+      "saving_percent": 39
+    }
+  ],
+  "cpu": {
+    "json": {
+      "encode_us": 20.94,
+      "decode_us": 11.4
+    },
+    "binary": {
+      "encode_us": 20.86,
+      "decode_us": 18.11
+    }
+  },
+  "latency": {
+    "json": {
+      "n": 290,
+      "avg": 9.38,
+      "p50": 7.257,
+      "p95": 16.393,
+      "max": 158.166
+    },
+    "binary": {
+      "n": 290,
+      "avg": 5.309,
+      "p50": 4.876,
+      "p95": 8.28,
+      "max": 16.262
+    }
+  },
+  "group_latency": {
+    "json": {
+      "n": 290,
+      "avg": 7.487,
+      "p50": 5.675,
+      "p95": 17.401,
+      "max": 26.695
+    },
+    "binary": {
+      "n": 290,
+      "avg": 8.362,
+      "p50": 6.972,
+      "p95": 14.512,
+      "max": 22.107
+    }
+  },
+  "throughput": {
+    "json": {
+      "messages": 1000,
+      "seconds": 7.131,
+      "messages_per_s": 140,
+      "received": 1000,
+      "lost": 0,
+      "duplicates_seen_by_receiver": 0,
+      "deliberate_resends": 50
+    },
+    "binary": {
+      "messages": 1000,
+      "seconds": 7.52,
+      "messages_per_s": 133,
+      "received": 1000,
+      "lost": 0,
+      "duplicates_seen_by_receiver": 0,
+      "deliberate_resends": 50
+    }
+  },
+  "scalability": [
+    {
+      "members": 2,
+      "n": 27,
+      "avg": 11.564,
+      "p50": 12.108,
+      "p95": 13.865,
+      "max": 17.215
+    },
+    {
+      "members": 4,
+      "n": 27,
+      "avg": 15.742,
+      "p50": 14.95,
+      "p95": 18.992,
+      "max": 49.798
+    },
+    {
+      "members": 8,
+      "n": 27,
+      "avg": 9.934,
+      "p50": 9.765,
+      "p95": 13.99,
+      "max": 22.786
+    },
+    {
+      "members": 16,
+      "n": 27,
+      "avg": 8.999,
+      "p50": 9.374,
+      "p95": 11.292,
+      "max": 14.556
+    },
+    {
+      "members": 32,
+      "n": 27,
+      "avg": 14.491,
+      "p50": 14.483,
+      "p95": 17.596,
+      "max": 19.44
+    },
+    {
+      "members": 64,
+      "n": 27,
+      "avg": 23.494,
+      "p50": 23.246,
+      "p95": 27.771,
+      "max": 33.491
+    }
+  ],
+  "history_sync": {
+    "json": {
+      "messages": 1000,
+      "ms": 171.8,
+      "complete": true
+    },
+    "binary": {
+      "messages": 1000,
+      "ms": 191.3,
+      "complete": true
+    }
+  },
+  "catch_up": {
+    "json": {
+      "missed": 100,
+      "received": 100,
+      "ms": 22.5,
+      "all_present": true,
+      "duplicates": 0
+    },
+    "binary": {
+      "missed": 100,
+      "received": 100,
+      "ms": 21.7,
+      "all_present": true,
+      "duplicates": 0
+    }
+  }
+}
